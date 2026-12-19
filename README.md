@@ -23,7 +23,7 @@ For each target station $s$, the 30 nearest stations were weighted using a Gauss
 
 $$w^{\text{data}}_{sj} = \frac{\exp\!\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\!\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
 
-Stations with `w >= 0.02` were pooled using standardized anomalies $Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j$ and dimensionless ratios $U_{j,t} = \tilde{Y}_{j,t}/\mu_j$.
+Stations with `w >= 0.02` were pooled using standardized anomalies $`Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j`$ and dimensionless ratios $`U_{j,t} = \tilde{Y}_{j,t}/\mu_j`$.
 
 #### Hybrid Distribution (Lognormal + GEV Mixture)
 Rather than relying solely on the light-tailed Gumbel distribution, the model blends a Lognormal distribution (LN) and its generalized extreme value counterpart, the GEV distribution, with a globally shared shape parameter $\xi$ to prevent small-sample divergence ($\xi < 0$):
@@ -98,7 +98,7 @@ On log-log exceedance-ratio plots (N = 2 – 1,280 years), Model ② reached ~6.
 
 $$w^{\text{data}}_{sj} = \frac{\exp\!\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\!\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
 
-重みが `w >= 0.02` の近傍地点をプールし、標準化データ $Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j$ および無次元化データ $U_{j,t} = \tilde{Y}_{j,t}/\mu_j$ を構成した。
+重みが `w >= 0.02` の近傍地点をプールし、標準化データ $`Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j`$ および無次元化データ $`U_{j,t} = \tilde{Y}_{j,t}/\mu_j`$ を構成した。
 
 #### 混合分布（対数正規分布 + GEV分布）
 Gumbel分布のような裾の軽さによる過小評価を防ぐため、対数正規分布（LN）と、Gumbel分布をより一般化したGEV分布（一般化極値分布）を混合した。小標本での $\xi < 0$ 暴走を防ぐため、形状母数 $\xi$ は全国共通値として固定した。
