@@ -61,7 +61,7 @@ All benchmark models were fitted on the identical detrended series $\tilde{Y}_{s
 - **Model ③ (Single-Station Standard)**: Single-station, full record, GEV (L-Moments).
 - **Model ④ (Industry-Standard RFA)**: Index-Flood method pooling the 7 nearest stations equally, GEV (L-Moments).
 
-On log-log exceedance-ratio plots ($N = 2$–$1,280$ years), Model ② reached ~6.5x the theoretical exceedance rate at $N = 1,280$ years due to severe sample shortage, while Model ③ reached ~4.0x due to high estimation variance of $\xi$ from a single record. Both Model ① and Model ④ converged tightly around the theoretical `1.0x` line.
+On log-log exceedance-ratio plots (N = 2 – 1,280 years), Model ② reached ~6.5x the theoretical exceedance rate at $N = 1,280$ years due to severe sample shortage, while Model ③ reached ~4.0x due to high estimation variance of $\xi$ from a single record. Both Model ① and Model ④ converged tightly around the theoretical `1.0x` line.
 
 | Metric (lower is better) | Model ① Mean | Model ④ Mean | Record (① vs ④) | Winner |
 | :--- | :---: | :---: | :---: | :---: |
@@ -134,7 +134,7 @@ $$L_{\text{sym}} = \sum_{N \in \mathcal{N}} \left(\ln \frac{\hat{p}(N) + \vareps
 - **モデル③（単一地点標準）**: 単一地点・全期間・GEV分布（L積率法）。
 - **モデル④（実務標準RFA）**: Index-Flood法により近傍7地点を等重みでプールしたGEV分布（L積率法）。
 
-両対数グラフ（$N = 2$〜$1,280$年）において、モデル②は標本数不足により1,280年確率で理論値の約6.5倍超過、モデル③は単一地点での $\xi$ 推定の分散過大により約4.0倍超過と直線的に悪化した。一方、モデル①とモデル④はいずれも理論値 `1.0x` の近傍に収束した。
+両対数グラフ（N = 2〜1,280年）において、モデル②は標本数不足により1,280年確率で理論値の約6.5倍超過、モデル③は単一地点での $\xi$ 推定の分散過大により約4.0倍超過と直線的に悪化した。一方、モデル①とモデル④はいずれも理論値 `1.0x` の近傍に収束した。
 
 | 評価指標（小さいほど優秀） | ①の平均 | ④の平均 | 勝敗（① vs ④） | 勝者 |
 | :--- | :---: | :---: | :---: | :---: |
