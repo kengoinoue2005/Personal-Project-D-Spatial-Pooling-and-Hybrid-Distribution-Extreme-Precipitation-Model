@@ -65,8 +65,8 @@ On log-log exceedance-ratio plots ($N = 2$–$1,280$ years), Model ② reached ~
 
 | Metric (lower is better) | Model ① Mean | Model ④ Mean | Record (① vs ④) | Winner |
 | :--- | :---: | :---: | :---: | :---: |
-| Symmetric Log-Ratio Loss ($L_{\text{sym}}$) | `0.18835` | `0.26590` | 6W – 4L | Model ① |
-| Max Absolute Log Error ($\max |\ln r|$) | `0.28665` | `0.30472` | 6W – 4L | Model ① |
+| Symmetric Log-Ratio Loss  | `0.18835` | `0.26590` | 6W – 4L | Model ① |
+| Max Absolute Log Error |`0.28665` | `0.30472` | 6W – 4L | Model ① |
 | 1,000-Year Squared Log-Ratio Error | `0.03520` | `0.05107` | 4W – 3L | Model ① |
 | Mean Pinball Loss (mm) | `0.03304` | `0.03285` | 0W – 10L | Model ④ |
 
@@ -138,8 +138,8 @@ $$L_{\text{sym}} = \sum_{N \in \mathcal{N}} \left(\ln \frac{\hat{p}(N) + \vareps
 
 | 評価指標（小さいほど優秀） | ①の平均 | ④の平均 | 勝敗（① vs ④） | 勝者 |
 | :--- | :---: | :---: | :---: | :---: |
-| 対称対数比損失（$L_{\text{sym}}$） | `0.18835` | `0.26590` | 6勝 4敗 | モデル① |
-| 最大対数乖離（$\max \|\ln r\|$） | `0.28665` | `0.30472` | 6勝 4敗 | モデル① |
+| 対称対数比損失 | `0.18835` | `0.26590` | 6勝 4敗 | モデル① |
+| 最大対数乖離 | `0.28665` | `0.30472` | 6勝 4敗 | モデル① |
 | 1,000年確率の対数比二乗誤差 | `0.03520` | `0.05107` | 4勝 3敗 | モデル① |
 | 平均 Pinball Loss (mm) | `0.03304` | `0.03285` | 0勝 10敗 | モデル④ |
 
