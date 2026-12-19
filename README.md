@@ -21,7 +21,7 @@ A data-driven extreme precipitation modeling and validation framework built on l
 #### Local Spatial Pooling (Data Augmentation)
 For each target station $s$, the 30 nearest stations were weighted using a Gaussian kernel incorporating both horizontal distance and elevation difference:
 
-$$w^{\text{data}}_{sj} = \frac{\exp\!\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\!\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
+$$w^{\text{data}}_{sj} = \frac{\exp\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\!\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
 
 Stations with `w >= 0.02` were pooled using standardized anomalies $`Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j`$ and dimensionless ratios $`U_{j,t} = \tilde{Y}_{j,t}/\mu_j`$.
 
@@ -96,7 +96,7 @@ On log-log exceedance-ratio plots (N = 2 – 1,280 years), Model ② reached ~6.
 #### 局所空間重み付け（データ拡張）
 対象地点 $s$ の近傍上位30地点に対し、水平距離と標高差によるガウスカーネル重み $w^{\text{data}}_{sj}$ を算出した。
 
-$$w^{\text{data}}_{sj} = \frac{\exp\!\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\!\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
+$$w^{\text{data}}_{sj} = \frac{\exp\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\!\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
 
 重みが `w >= 0.02` の近傍地点をプールし、標準化データ $`Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j`$ および無次元化データ $`U_{j,t} = \tilde{Y}_{j,t}/\mu_j`$ を構成した。
 
