@@ -28,7 +28,7 @@ Stations with `w >= 0.02` were pooled using standardized anomalies $`Z_{j,t} = (
 #### Hybrid Distribution (Lognormal + GEV Mixture)
 Rather than relying solely on the light-tailed Gumbel distribution, the model blends a Lognormal distribution (LN) and its generalized extreme value counterpart, the GEV distribution, with a globally shared shape parameter $\xi$ to prevent small-sample divergence ($\xi < 0$):
 
-$$\hat{R}^{\text{LN}}_s(N) = \mu_s \exp\!\left(\hat{\mu}_{\ln, s} + \Phi^{-1}(\tau)\hat{\sigma}_{\ln, s}\right)$$
+$$\hat{R}^{\text{LN}}_s(N) = \mu_s \exp\left(\hat{\mu}_{\ln, s} + \Phi^{-1}(\tau)\hat{\sigma}_{\ln, s}\right)$$
 
 $$\hat{R}^{\text{GEV}}_s(N) = \mu_s + \sigma_s \left[\hat{a}_s - \frac{\hat{b}_s}{\xi}\Bigl(1 - (-\ln \tau)^{-\xi}\Bigr)\right]$$
 
@@ -96,7 +96,7 @@ On log-log exceedance-ratio plots (N = 2 – 1,280 years), Model ② reached ~6.
 #### 局所空間重み付け（データ拡張）
 対象地点 $s$ の近傍上位30地点に対し、水平距離と標高差によるガウスカーネル重み $w^{\text{data}}_{sj}$ を算出した。
 
-$$w^{\text{data}}_{sj} = \frac{\exp\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\!\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
+$$w^{\text{data}}_{sj} = \frac{\exp\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
 
 重みが `w >= 0.02` の近傍地点をプールし、標準化データ $`Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j`$ および無次元化データ $`U_{j,t} = \tilde{Y}_{j,t}/\mu_j`$ を構成した。
 
