@@ -1,0 +1,2 @@
+# Personal-Project-D-Spatial-Pooling-and-Hybrid-Distribution-Extreme-Precipitation-Model
+A statistical modeling pipeline using 150+ years of rainfall data across 1,058 Japanese stations to predict extreme precipitation (10–1,280 yr). Combines 2-stage detrending, spatial pooling, and an LN/GEV mixture optimized via symmetric log-ratio loss, cutting 1,000-yr bias from 5–8x to near 1.0x and matching standard RFA.
