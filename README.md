@@ -83,8 +83,8 @@ Head-to-head statistical tests (Model 1 vs. Model 4, $n = 20$):
   $$w_{sj} \propto \exp\left(-\frac{D_{sj}^2}{2 L_d^2} - \frac{\Delta Z_{sj}^2}{2 L_z^2}\right)$$
   $w_{sj} \ge 0.02$ を満たす地点のみをプール集合として採用。周辺地点との平均降水量平滑化は $\kappa = 0.0$（自地点の平均値をそのまま使用）が最適となった。
 - 混合分布（LN / GEV）:
-  - 無次元化データ（$U_{s,t} = \tilde{Y}_{s,t} / \mu_s$）に対数正規分布（LN）を適用。
-  - 標準化データ（$Z_{s,t} = (\tilde{Y}_{s,t} - \mu_s) / \sigma_s$）に形状母数 $\xi$ を固定した一般化極値分布（GEV）を最尤推定で適用。
+  - 無次元化データに対数正規分布（LN）を適用。
+  - 標準化データに形状母数 $\xi$ を固定した一般化極値分布（GEV）を最尤推定で適用。
   - 混合比 $w_{\text{LN}}$ を用いて両分布の確率降水量を線形結合。
     $$Q_{\text{mix}}(N) = w_{\text{LN}} Q_{\text{LN}}(N) + (1 - w_{\text{LN}}) Q_{\text{GEV}}(N)$$
 
@@ -97,7 +97,7 @@ $$
 L = \frac{1}{8} \sum_{n \in \{10, 20, 40, 80, 160, 320, 640, 1280\}} n \left[ \ln \left( \frac{\hat{p}_n + \varepsilon}{1/n + \varepsilon} \right) \right]^2
 $$
 
-$\hat{p}_n$ は実測超過率、$\varepsilon = 10^{-4}$ は $\hat{p}_n = 0$ 時の発散防止用微小値。- 確定パラメータ（機械学習18個＋最尤推定・事後近似）:
+$\hat{p}_n$ は実測超過率。- 確定パラメータ（機械学習18個＋最尤推定・事後近似）:
   - 空間重みスケール: $L_d = 30.0\text{ km}$, $L_z = 100.0\text{ m}$
   - 平均値の空間平滑化係数: $\kappa = 0.0$
   - 地域独自・全国のブレンド比: $\alpha = 0.00$（全国共通分布100%）
