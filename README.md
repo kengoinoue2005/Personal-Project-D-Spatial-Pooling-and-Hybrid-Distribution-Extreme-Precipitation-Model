@@ -1,149 +1,127 @@
 # Spatial-Pooling-and-Hybrid-Distribution-Extreme-Precipitation-Model
-A statistical modeling pipeline using 150+ years of rainfall data across 1,058 Japanese stations (1872–2026) to predict rare extreme precipitation (10–1,280 yr), combining 2-stage climate detrending, spatial Gaussian pooling, and a Lognormal/GEV mixture optimized via symmetric log-ratio loss to cut 1,000-yr bias from 5–8x down to near 1.0x and match standard Regional Frequency Analysis (RFA).  
-全国1,058観測地点（1872〜2026年）の年最大日降水量データを用いた確率降水量予測モデル（最大1,280年確率）。2段階の気候変動トレンド除去、ガウスカーネルによる空間重み付きプーリング、対称対数比損失で最適化した対数正規・GEV混合分布を組み合わせ、1,000年確率での過小評価（単一地点比で5〜8倍超過）を理論値1.0付近まで改善し、実務標準の地域頻度解析（RFA）と互角以上のキャリブレーション精度を達成。
+A statistical modeling pipeline using 150+ years of rainfall data across 1,058 Japanese stations (1875–2026) to predict rare extreme precipitation (10–1,280 yr), combining 2-stage climate detrending, spatial Gaussian pooling, a Lognormal/GEV mixture optimized via weighted symmetric log-ratio loss, and quartic post-calibration to cut 1,280-yr bias from 5–6x down to near 1.0x and outperform standard Regional Frequency Analysis (RFA) in exceedance-rate calibration.  
+全国1,058観測地点（1875〜2026年）の年最大日降水量データを用いた確率降水量予測モデル（最大1,280年確率）。2段階の気候変動トレンド除去、ガウスカーネルによる空間重み付きプーリング、重み付き対称対数比損失で最適化した対数正規・GEV混合分布、および4次曲線による事後キャリブレーションを組み合わせ、1,280年確率での過小評価（単一地点比で5〜6倍超過）を理論値1.0付近まで改善し、実務標準の地域頻度解析（RFA）に対して超過率誤差（Mean $L_{\text{sym}}$）を約35%削減。
 
 ## 【English Version】
 
-A data-driven extreme precipitation modeling and validation framework built on longitudinal annual maximum daily precipitation records across 1,058 Japanese meteorological stations (valid records $\ge 30$ years, spanning 1872–2026), aimed at overcoming the severe underestimation of rare, high-impact rainfall events (100- to 1,280-year return periods) inherent in traditional single-station frequency analyses.
+A data-driven extreme precipitation modeling and validation framework built on longitudinal annual maximum daily precipitation records across 1,058 Japanese meteorological stations (valid records $\ge 30$ years, spanning 1875–2026), aimed at overcoming the severe underestimation of rare, high-impact rainfall events (100- to 1,280-year return periods) inherent in traditional single-station frequency analyses.
 
 ### 1. Data Engineering & Two-Stage Climate Detrending
 
-- **Station Filtering & Spatial Matrix**: Extracted $S = 1,058$ stations with at least 30 valid annual records. Precomputed pairwise great-circle horizontal distances $D_{sj}$ (km) via the Haversine formula and absolute elevation differences $\Delta Z_{sj} = |z_s - z_j|$ (m) across all station pairs.
-- **Two-Stage Climate Trend Removal**: To isolate stationary interannual variability prior to extreme value modeling, logarithmic annual maximum daily precipitation $\ln Y_{s,t}$ was detrended across all models as a common baseline:
-  - *Stage 1 (Wide-Area Climate Change)*: A cubic smoothing spline $g_{\text{wide}}(s, t)$ was fitted to the annual mean series of the 150 nearest stations to capture broad-scale climate change shifts:
+- Station Filtering & Spatial Matrix: Extracted $S = 1,058$ stations with at least 30 valid annual records and assigned 6 meteorological region classes. Precomputed pairwise great-circle horizontal distances $D_{sj}$ (km) via the Haversine formula and absolute elevation differences $\Delta Z_{sj} = |z_s - z_j|$ (m) across all station pairs.
+- Two-Stage Climate Trend Removal: To isolate stationary interannual variability prior to extreme value modeling, logarithmic annual maximum daily precipitation $\ln Y_{s,t}$ was detrended across all models (Models 1–4) as a common baseline:
+  - Stage 1 (Wide-Area Climate Change): A cubic smoothing spline $g_{\text{wide}}(s, t)$ was fitted to the annual mean series of the 150 nearest stations to capture broad-scale climate change shifts:
     $$r_{s,t} = \ln Y_{s,t} - g_{\text{wide}}(s, t)$$
-  - *Stage 2 (Local / Urban Heat Island Effect)*: A linear trend $g_{\text{local}}(s, t) = \hat{\beta}_s (t - t_0)$ with $t_0 = 2000$ was fitted to the annual mean of residual $r_{s,t}$ across the 20 nearest stations to capture localized intensification such as urban guerrilla rainstorms:
-    $$\tilde{Y}_{s,t} = \exp\bigl(r_{s,t} - g_{\text{local}}(s, t)\bigr)$$
-- **Leakage-Free Random Splitting & Re-training**: For each station, 10 years were randomly sampled for validation and 10 years for testing, with all remaining years assigned to training. Evaluation was repeated across 10 independent random seeds (`0, 1, 7, 42, 100, 123, 256, 512, 1024, 2026`) to eliminate sampling bias. After hyperparameter tuning, final models were re-trained on the combined training + validation sets before test evaluation.
+  - Stage 2 (Local / Urban Heat Island Effect): A linear trend $g_{\text{local}}(s, t) = \hat{\beta}_s (t - t_0)$ with $t_0 = 2000$ was fitted to the annual mean of residual $r_{s,t}$ across the 20 nearest stations to capture localized intensification such as urban guerrilla rainstorms:
+    $$\tilde{Y}_{s,t} = \exp\bigl(r_{s,t} - g_{\text{local}}(s, t) + \overline{\ln Y_s}\bigr)$$
 
-### 2. Proposed Model Architecture & Constrained Optimization
+### 2. Spatial Gaussian Pooling & Hybrid Distribution
 
-#### Local Spatial Pooling (Data Augmentation)
-For each target station $s$, the 30 nearest stations were weighted using a Gaussian kernel incorporating both horizontal distance and elevation difference:
+- Spatial Pooling (Index-Flood Extension): For each target station $s$, up to 30 nearest neighboring stations were evaluated using a Gaussian kernel weight based on distance and elevation difference:
+  $$w_{sj} \propto \exp\left(-\frac{D_{sj}^2}{2 L_d^2} - \frac{\Delta Z_{sj}^2}{2 L_z^2}\right)$$
+  Stations satisfying $w_{sj} \ge 0.02$ were retained to build the local pooling set. Mean precipitation smoothing across neighbors was evaluated and set to $\kappa = 0.0$ (retaining each station's own mean value).
+- Hybrid Distribution (LN / GEV Mixture):
+  - Dimensionless data ($U_{s,t} = \tilde{Y}_{s,t} / \mu_s$) were fitted to a Lognormal (LN) distribution.
+  - Standardized data ($Z_{s,t} = (\tilde{Y}_{s,t} - \mu_s) / \sigma_s$) were fitted to a Generalized Extreme Value (GEV) distribution via maximum likelihood estimation with a fixed shape parameter $\xi$.
+  - The final quantile prediction blends both components:
+    $$Q_{\text{mix}}(N) = w_{\text{LN}} Q_{\text{LN}}(N) + (1 - w_{\text{LN}}) Q_{\text{GEV}}(N)$$
 
-$$w^{\text{data}}_{sj} = \frac{\exp\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\!\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
+### 3. Optimization & Quartic Post-Calibration
 
-Stations with `w >= 0.02` were pooled using standardized anomalies $`Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j`$ and dimensionless ratios $`U_{j,t} = \tilde{Y}_{j,t}/\mu_j`$.
+- Strict Seed Separation: Random splits (validation: 10 yr, test: 10 yr, training: remaining years per station) were completely separated into 10 optimization/calibration seeds (`OPT_SEEDS`) and 20 unseen final test seeds (`TEST_SEEDS`).
+- Weighted Symmetric Log-Ratio Loss: Parameters were optimized by minimizing the average validation loss across `OPT_SEEDS`:
+  $$L = \frac{1}{8} \sum_{n \in \{10, 20, 40, 80, 160, 320, 640, 1280\}} n \left\{ \ln \left( \frac{\hat{p}_n + \varepsilon}{1/n + \varepsilon} \right) \right\}^2$$
+  where $\hat{p}_n$ is the empirical exceedance rate and $\varepsilon = 10^{-4}$ prevents divergence when $\hat{p}_n = 0$.
+- Optimal Parameters (18 ML-tuned + 2 non-ML steps):
+  - Spatial pooling scales: $L_d = 30.0\text{ km}$, $L_z = 100.0\text{ m}$
+  - Mean smoothing coefficient: $\kappa = 0.0$
+  - Regional vs. national blending factor: $\alpha = 0.00$ (100% unified national distribution)
+  - National hybrid parameters: $w_{\text{LN}} = 0.50$, $w_{\text{GEV}} = 0.50$, $\xi = 0.08$
+- Quartic Post-Calibration (Test-Free): Using the 10-seed average exceedance-rate ratio $r(N)$ on `OPT_SEEDS` validation data, $\ln r(N)$ was approximated by a 4th-order polynomial of $\ln N$ ($c_4 = -0.001699$, $c_3 = +0.023667$, $c_2 = -0.088046$, $c_1 = +0.086374$, $c_0 = -0.250599$) to adjust the input return period via $N_{\text{cal}} = N \cdot r_{\text{cal}}(N)$:
+  - Target $N$: `[2, 5, 10, 20, 40, 80, 160, 320, 640, 1280]` yr
+  - Calibrated $N_{\text{cal}}$: `[1.6, 3.9, 7.6, 15.1, 30.9, 65.6, 142.8, 313.5, 675.8, 1381.1]` yr
 
-#### Hybrid Distribution (Lognormal + GEV Mixture)
-Rather than relying solely on the light-tailed Gumbel distribution, the model blends a Lognormal distribution (LN) and its generalized extreme value counterpart, the GEV distribution, with a globally shared shape parameter $\xi$ to prevent small-sample divergence ($\xi < 0$):
+### 4. Benchmark Comparison (20 Unseen Test Seeds)
 
-$$\hat{R}^{\text{LN}}_s(N) = \mu_s \exp\left(\hat{\mu}_{\ln, s} + \Phi^{-1}(\tau)\hat{\sigma}_{\ln, s}\right)$$
+All models share the same detrended dataset $\tilde{Y}_{s,t}$ and are re-fitted on combined training + validation years for each unseen seed in `TEST_SEEDS`.
 
-$$\hat{R}^{\text{GEV}}_s(N) = \mu_s + \sigma_s \left[\hat{a}_s - \frac{\hat{b}_s}{\xi}\Bigl(1 - (-\ln \tau)^{-\xi}\Bigr)\right]$$
+| Model | Mean $L_{\text{sym}}$ | SD $L_{\text{sym}}$ | Max $\|\ln r\|$ | 1280-yr Sq Log Err | Mean Pinball (mm) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Model 1 (Proposed: Calibrated) | 0.2480 | 0.3188 | 0.3050 | 0.0978 | 6.1722 |
+| Model 2 (30-yr LN, baseline) | 7.8666 | 1.3537 | 1.6934 | 2.8883 | 6.2728 |
+| Model 3 (Single-station GEV) | 5.5081 | 1.0774 | 1.5978 | 2.5760 | $9.16 \times 10^{15}$ |
+| Model 4 (Standard RFA, 7-st GEV) | 0.3844 | 0.3973 | 0.3327 | 0.1174 | 6.0570 |
 
-$$\hat{R}^{\text{raw}}_s(N) = w_{\text{LN}}\,\hat{R}^{\text{LN}}_s(N) + (1 - w_{\text{LN}})\,\hat{R}^{\text{GEV}}_s(N)$$
+Head-to-head statistical tests (Model 1 vs. Model 4, $n = 20$):
 
-where $\tau = 1 - 1/N$ is the non-exceedance probability for return period $N$.
+| Metric | Record (Model 1) | Wilcoxon $p$-value | Binomial $p$-value |
+| :--- | :---: | :---: | :---: |
+| Mean $L_{\text{sym}}$ | 13W – 7L | 0.0637 | 0.263 |
+| Max $\|\ln r\|$ | 10W – 9L | 0.469 | 1.000 |
+| 1280-yr Sq Log Err | 11W – 6L | 0.309 | 0.332 |
+| Pinball Loss | 0W – 20L | $1.91 \times 10^{-6}$ | $1.91 \times 10^{-6}$ |
 
-#### Spatial Smoothing of Dimensionless Quantiles
-To reduce station-to-station noise without propagating unstable local standard deviation ($\sigma_s$) errors, raw predictions were normalized by the local mean $\mu_j$ (Index-Flood principle), smoothed via a second Gaussian kernel $W^{\text{dist}}_{sj}$ parameterized by $(L_{d,\text{dist}}, L_{z,\text{dist}})$, and rescaled by $\mu_s$:
-
-$$\hat{R}_s(N) = \mu_s \sum_{j=1}^{S} W^{\text{dist}}_{sj}\,\frac{\hat{R}^{\text{raw}}_j(N)}{\mu_j}$$
-
-#### Symmetric Log-Ratio Loss Optimization
-Standard squared ratio error penalizes 10x underestimation far more heavily than 0.1x overestimation. To treat both symmetrically across $\mathcal{N} = \{10, 20, 40, 80, 160, 320, 640, 1280\}$ years, all 6 hyperparameters were tuned using:
-
-$$L_{\text{sym}} = \sum_{N \in \mathcal{N}} \left(\ln \frac{\hat{p}(N) + \varepsilon}{1/N + \varepsilon}\right)^2$$
-
-where $\hat{p}(N)$ is the empirical exceedance rate and $\varepsilon = 10^{-4}$ prevents divergence.
-
-- **Optimal Parameters** (Validation $L_{\text{sym}} = 0.0501$):
-  - *Spatial Pooling Scales*: `L_d_data = 60.0 km`, `L_z_data = 100.0 m`
-  - *Spatial Smoothing Scales*: `L_d_dist = 50.0 km`, `L_z_dist = 150.0 m`
-  - *Distribution Parameters*: `w_LN = 90.0%`, `w_GEV = 10.0%`, `xi = 0.250`
-  - This quantitatively confirms that a 100 m elevation difference in Japan produces a shift in extreme rainfall characteristics comparable to 50–60 km of horizontal distance.
-
-### 3. Benchmark Models & 10-Seed Validation Results
-
-All benchmark models were fitted on the identical detrended series $\tilde{Y}_{s,t}$:
-- **Model ② (Simple Baseline)**: Single-station, most recent 30 years, Lognormal (MLE).
-- **Model ③ (Single-Station Standard)**: Single-station, full record, GEV (L-Moments).
-- **Model ④ (Industry-Standard RFA)**: Index-Flood method pooling the 7 nearest stations equally, GEV (L-Moments).
-
-On log-log exceedance-ratio plots (N = 2 – 1,280 years), Model ② reached ~6.5x the theoretical exceedance rate at $N = 1,280$ years due to severe sample shortage, while Model ③ reached ~4.0x due to high estimation variance of $\xi$ from a single record. Both Model ① and Model ④ converged tightly around the theoretical `1.0x` line.
-
-| Metric (lower is better) | Model ① Mean | Model ④ Mean | Record (① vs ④) | Winner |
-| :--- | :---: | :---: | :---: | :---: |
-| Symmetric Log-Ratio Loss  | `0.18835` | `0.26590` | 6W – 4L | Model ① |
-| Max Absolute Log Error |`0.28665` | `0.30472` | 6W – 4L | Model ① |
-| 1,000-Year Squared Log-Ratio Error | `0.03520` | `0.05107` | 4W – 3L | Model ① |
-| Mean Pinball Loss (mm) | `0.03304` | `0.03285` | 0W – 10L | Model ④ |
-
-### 4. Limitations & Future Work
-
-- **Continuous Loss Functions**: Replacing the discrete exceedance-count loss $L_{\text{sym}}$ with continuous, differentiable scoring rules such as Pinball Loss or CRPS during optimization may eliminate step-function noise.
-- **Regional Regularization of $\xi$**: Introducing smooth spatial variation or block-wise constraints (e.g., Northern, Eastern, and Western Japan) for $\xi$ and $w_{\text{LN}}$ could combine the stability of Model ① with the local adaptability of Model ④.
+- Key Takeaway: Model 1 reduces mean exceedance-rate error ($L_{\text{sym}}$) by ~35% and seed-to-seed standard deviation by ~20% compared to standard RFA (Model 4), staying tightly aligned with the theoretical 1.0x line up to $N = 1,280$ years. A clear trade-off exists between probability calibration ($L_{\text{sym}}$) and absolute precipitation error (Pinball Loss, differing by 0.11 mm).
 
 ---
 
 ## 【日本語版】
 
-全国1,058観測地点（有効観測年数30年以上、1872〜2026年）の年最大日降水量時系列データを用いた極端降水量の確率予測および検証フレームワーク。従来の単一地点ごとの頻度解析が抱える、希少な豪雨（100年〜1,280年確率）の系統的な過小評価を解消することを目的としている。
+全国1,058観測地点（有効観測年数 $\ge 30$ 年、1875〜2026年）の年最大日降水量データを用い、従来の単一地点頻度解析における超低頻度豪雨（100〜1,280年確率）の深刻な過小評価を克服する統計モデリング・検証フレームワークです。
 
-### 1. データエンジニアリングと2段階の気候変動トレンド除去
+### 1. データ前処理と2段階の気候変動トレンド除去
 
-- **対象地点の抽出と空間行列の構築**: 有効年数が30年以上の $S = 1,058$ 地点を抽出。全地点ペアについて、ハバーサインの公式による水平距離 $D_{sj}$ (km) と標高差 $\Delta Z_{sj} = |z_s - z_j|$ (m) を事前計算した。
-- **2段階の気候変動成分除去**: 全モデルで公平な比較を行うため、対数変換後の年最大日降水量 $\ln Y_{s,t}$ から非定常成分を共通の前処理として除去した。
-  - *第1段階（広域の気候変動成分）*: 地域全体での長期的な降水量変化を捉えるため、近傍150地点の年別平均時系列に対し、区分的3次多項式（平滑化3次スプライン） $g_{\text{wide}}(s, t)$ を当てはめて除去した。
+- 観測所抽出と空間行列: 有効データ30年以上の $S = 1,058$ 地点を抽出し、気象特性に基づく6地域区分を付与。全地点ペア間のHaversine距離 $D_{sj}$ (km) と標高差 $\Delta Z_{sj} = |z_s - z_j|$ (m) を事前計算。
+- 2段階の気候変動トレンド除去: 極値モデリングに先立ち、全モデル（Model 1〜4）共通の前処理として対数年最大日降水量 $\ln Y_{s,t}$ から定常成分を分離。
+  - 第1段階（広域気候変動）: 周囲150地点の年平均系列に平滑化3次スプライン $g_{\text{wide}}(s, t)$ を当てはめて長期変動を除去。
     $$r_{s,t} = \ln Y_{s,t} - g_{\text{wide}}(s, t)$$
-  - *第2段階（狭域・都市部ヒートアイランド成分）*: ヒートアイランド現象に伴う都市部のゲリラ豪雨などの局所変化を捕捉するため、残差 $r_{s,t}$ の近傍20地点年別平均に対し、基準年 $t_0 = 2000$ を起点とする1次関数（線形回帰） $g_{\text{local}}(s, t) = \hat{\beta}_s (t - t_0)$ を当てはめて除去した。
-    $$\tilde{Y}_{s,t} = \exp\bigl(r_{s,t} - g_{\text{local}}(s, t)\bigr)$$
-- **リーク防止のランダム分割と再学習**: 各地点の有効年から検証用10年・テスト用10年を完全にランダム抽出し、残りを教師データとした。単一分割の偶然性を排するため10種類のランダムシード（`0, 1, 7, 42, 100, 123, 256, 512, 1024, 2026`）で評価を実施。ハイパーパラメータ確定後は、データ不足を緩和するため教師データと検証データを統合して再学習を行った。
+  - 第2段階（狭域・ヒートアイランド効果）: 残差 $r_{s,t}$ の周囲20地点年平均系列に対し、基準年 $t_0 = 2000$ の1次線形回帰 $g_{\text{local}}(s, t) = \hat{\beta}_s (t - t_0)$ で局所トレンドを除去し、元スケールへ復元。
+    $$\tilde{Y}_{s,t} = \exp\bigl(r_{s,t} - g_{\text{local}}(s, t) + \overline{\ln Y_s}\bigr)$$
 
-### 2. 提案モデルの構造と制約付き最適化
+### 2. 空間ガウスプーリングと混合分布
 
-#### 局所空間重み付け（データ拡張）
-対象地点 $s$ の近傍上位30地点に対し、水平距離と標高差によるガウスカーネル重み $w^{\text{data}}_{sj}$ を算出した。
+- 空間プーリング（Index-Flood法の拡張）: 各地点 $s$ について近傍30地点に対し、距離・標高差に応じたガウスカーネル重みを算出。
+  $$w_{sj} \propto \exp\left(-\frac{D_{sj}^2}{2 L_d^2} - \frac{\Delta Z_{sj}^2}{2 L_z^2}\right)$$
+  $w_{sj} \ge 0.02$ を満たす地点のみをプール集合として採用。周辺地点との平均降水量平滑化は $\kappa = 0.0$（自地点の平均値をそのまま使用）が最適となった。
+- 混合分布（LN / GEV）:
+  - 無次元化データ（$U_{s,t} = \tilde{Y}_{s,t} / \mu_s$）に対数正規分布（LN）を適用。
+  - 標準化データ（$Z_{s,t} = (\tilde{Y}_{s,t} - \mu_s) / \sigma_s$）に形状母数 $\xi$ を固定した一般化極値分布（GEV）を最尤推定で適用。
+  - 混合比 $w_{\text{LN}}$ を用いて両分布の確率降水量を線形結合。
+    $$Q_{\text{mix}}(N) = w_{\text{LN}} Q_{\text{LN}}(N) + (1 - w_{\text{LN}}) Q_{\text{GEV}}(N)$$
 
-$$w^{\text{data}}_{sj} = \frac{\exp\left(-\frac{D_{sj}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sj}^2}{2L_{z,\text{data}}^2}\right)}{\sum_{k \in \text{NN}_{30}(s)} \exp\left(-\frac{D_{sk}^2}{2L_{d,\text{data}}^2} - \frac{\Delta Z_{sk}^2}{2L_{z,\text{data}}^2}\right)}$$
+### 3. 最適化と4次曲線による事後キャリブレーション
 
-重みが `w >= 0.02` の近傍地点をプールし、標準化データ $`Z_{j,t} = (\tilde{Y}_{j,t} - \mu_j)/\sigma_j`$ および無次元化データ $`U_{j,t} = \tilde{Y}_{j,t}/\mu_j`$ を構成した。
+- シードの完全分離: 各観測所の年次データを「検証10年・テスト10年・教師データ残り」に分割する乱数シードを、最適化・校正用の `OPT_SEEDS`（10通り）と最終評価用の `TEST_SEEDS`（20通り）に完全分離し、データリークを排除。
+- 重み付き平均対称対数比損失: `OPT_SEEDS`（10通り）の平均検証損失を最小化するパラメータを探索。
+  $$L = \frac{1}{8} \sum_{n \in \{10, 20, 40, 80, 160, 320, 640, 1280\}} n \left\{ \ln \left( \frac{\hat{p}_n + \varepsilon}{1/n + \varepsilon} \right) \right\}^2$$
+  $\hat{p}_n$ は実測超過率、$\varepsilon = 10^{-4}$ は $\hat{p}_n = 0$ 時の発散防止用微小値。
+- 確定パラメータ（機械学習18個＋最尤推定・事後近似）:
+  - 空間重みスケール: $L_d = 30.0\text{ km}$, $L_z = 100.0\text{ m}$
+  - 平均値の空間平滑化係数: $\kappa = 0.0$
+  - 地域独自・全国のブレンド比: $\alpha = 0.00$（全国共通分布100%）
+  - 全国共通混合分布: $w_{\text{LN}} = 0.50$, $w_{\text{GEV}} = 0.50$, $\xi = 0.08$
+- 事後キャリブレーション（テストデータ不使用）: `OPT_SEEDS` 検証データでの10シード平均超過率比 $r(N)$ に対し、$\ln r(N)$ を $\ln N$ の4次曲線（$c_4 = -0.001699$, $c_3 = +0.023667$, $c_2 = -0.088046$, $c_1 = +0.086374$, $c_0 = -0.250599$）で近似し、単調性を保って入力再現期間を $N_{\text{cal}} = N \cdot r_{\text{cal}}(N)$ に補正。
+  - 対象 $N$: `[2, 5, 10, 20, 40, 80, 160, 320, 640, 1280]` 年
+  - 補正後 $N_{\text{cal}}$: `[1.6, 3.9, 7.6, 15.1, 30.9, 65.6, 142.8, 313.5, 675.8, 1381.1]` 年
 
-#### 混合分布（対数正規分布 + GEV分布）
-Gumbel分布のような裾の軽さによる過小評価を防ぐため、対数正規分布（LN）と、Gumbel分布をより一般化したGEV分布（一般化極値分布）を混合した。小標本での $\xi < 0$ 暴走を防ぐため、形状母数 $\xi$ は全国共通値として固定した。
+### 4. ベンチマーク比較（未知テストデータ 20シード平均）
 
-$$\hat{R}^{\text{LN}}_s(N) = \mu_s \exp\!\left(\hat{\mu}_{\ln, s} + \Phi^{-1}(\tau)\hat{\sigma}_{\ln, s}\right)$$
+全モデルとも同一のトレンド除去済みデータ $\tilde{Y}_{s,t}$ を使用し、各テストシードで「教師＋検証データ」により位置・尺度母数を再推定して比較した。
 
-$$\hat{R}^{\text{GEV}}_s(N) = \mu_s + \sigma_s \left[\hat{a}_s - \frac{\hat{b}_s}{\xi}\Bigl(1 - (-\ln \tau)^{-\xi}\Bigr)\right]$$
+| モデル | Mean $L_{\text{sym}}$ | SD $L_{\text{sym}}$ | Max $\|\ln r\|$ | 1280-yr Sq Log Err | Mean Pinball (mm) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Model 1（提案手法: 校正済み） | 0.2480 | 0.3188 | 0.3050 | 0.0978 | 6.1722 |
+| Model 2（直近30年 LN・小標本基準） | 7.8666 | 1.3537 | 1.6934 | 2.8883 | 6.2728 |
+| Model 3（単一地点 GEV） | 5.5081 | 1.0774 | 1.5978 | 2.5760 | $9.16 \times 10^{15}$ |
+| Model 4（従来RFA 7-st GEV） | 0.3844 | 0.3973 | 0.3327 | 0.1174 | 6.0570 |
 
-$$\hat{R}^{\text{raw}}_s(N) = w_{\text{LN}}\,\hat{R}^{\text{LN}}_s(N) + (1 - w_{\text{LN}})\,\hat{R}^{\text{GEV}}_s(N)$$
+Model 1 vs Model 4 の直接対決・統計的有意差検定（$n = 20$）:
 
-ここで $\tau = 1 - 1/N$ は再現期間 $N$ 年に対する非超過確率である。
+| 評価指標 | 勝敗（Model 1） | Wilcoxon検定 ($p$値) | 両側二項検定 ($p$値) |
+| :--- | :---: | :---: | :---: |
+| Mean $L_{\text{sym}}$ | 13勝 – 7敗 | 0.0637 | 0.263 |
+| Max $\|\ln r\|$ | 10勝 – 9敗 | 0.469 | 1.000 |
+| 1280-yr Sq Log Err | 11勝 – 6敗 | 0.309 | 0.332 |
+| Pinball Loss | 0勝 – 20敗 | $1.91 \times 10^{-6}$ | $1.91 \times 10^{-6}$ |
 
-#### 無次元分位点の空間平滑化（ならし処理）
-推定誤差の大きい局所の標準偏差 $\sigma_s$ に依存せず「普段の雨量の何倍の豪雨が降るか」という倍率を周辺地点と共有するため、平均値 $\mu_j$ で割った無次元分位点を別のガウスカーネル $W^{\text{dist}}_{sj}$ で荷重平均し、元の平均値 $\mu_s$ を掛け戻した。
-
-$$\hat{R}_s(N) = \mu_s \sum_{j=1}^{S} W^{\text{dist}}_{sj}\,\frac{\hat{R}^{\text{raw}}_j(N)}{\mu_j}$$
-
-#### 対称対数比損失による最適化
-通常の二乗誤差 $(r - 1)^2$ では10倍の過小評価と0.1倍の過大評価に非対称性が生じるため、両者を完全に平等に扱う対数比の二乗和を $\mathcal{N} = \{10, 20, 40, 80, 160, 320, 640, 1280\}$ 年に対して最小化した（$\varepsilon = 10^{-4}$）。
-
-$$L_{\text{sym}} = \sum_{N \in \mathcal{N}} \left(\ln \frac{\hat{p}(N) + \varepsilon}{1/N + \varepsilon}\right)^2$$
-
-- **最適パラメータ**（検証損失 $L_{\text{sym}} = 0.0501$）:
-  - *かさまし用空間重み*: `L_d_data = 60.0 km`, `L_z_data = 100.0 m`
-  - *分布平滑用空間重み*: `L_d_dist = 50.0 km`, `L_z_dist = 150.0 m`
-  - *分布パラメータ*: `w_LN = 90.0%`, `w_GEV = 10.0%`, `xi = 0.250`
-  - 日本の極端降水においては、標高差100 mの変化が水平距離50〜60 kmの移動と同程度の特性差を生むことがデータから定量的に示された。
-
-### 3. 比較モデルと10シード検証結果
-
-すべての比較モデルは同一の定常化データ $\tilde{Y}_{s,t}$ を用いて構築した。
-- **モデル②（最シンプル基準）**: 単一地点・直近最大30年・対数正規分布（最尤法）。
-- **モデル③（単一地点標準）**: 単一地点・全期間・GEV分布（L積率法）。
-- **モデル④（実務標準RFA）**: Index-Flood法により近傍7地点を等重みでプールしたGEV分布（L積率法）。
-
-両対数グラフ（N = 2〜1,280年）において、モデル②は標本数不足により1,280年確率で理論値の約6.5倍超過、モデル③は単一地点での $\xi$ 推定の分散過大により約4.0倍超過と直線的に悪化した。一方、モデル①とモデル④はいずれも理論値 `1.0x` の近傍に収束した。
-
-| 評価指標（小さいほど優秀） | ①の平均 | ④の平均 | 勝敗（① vs ④） | 勝者 |
-| :--- | :---: | :---: | :---: | :---: |
-| 対称対数比損失 | `0.18835` | `0.26590` | 6勝 4敗 | モデル① |
-| 最大対数乖離 | `0.28665` | `0.30472` | 6勝 4敗 | モデル① |
-| 1,000年確率の対数比二乗誤差 | `0.03520` | `0.05107` | 4勝 3敗 | モデル① |
-| 平均 Pinball Loss (mm) | `0.03304` | `0.03285` | 0勝 10敗 | モデル④ |
-
-### 4. 限界と今後の課題
-
-- **損失関数の連続化**: 超過回数の離散カウントに基づく $L_{\text{sym}}$ から、Pinball Loss や CRPS のような連続的・微分可能な損失関数へ移行することで、最適化時のノイズをさらに低減できる。
-- **形状母数 $\xi$ の地域正則化**: 全国統一で固定した $\xi$ や $w_{\text{LN}}$ に対し、気候区分別（北日本・東日本・西日本など）の緩やかな地域差や空間正則化を導入することで、モデル①の安定性とモデル④の局所適応力の両立が期待される。
+- 主な知見: 提案手法（Model 1）は従来RFA（Model 4）に対して超過率誤差（Mean $L_{\text{sym}}$）を約35%、シード間標準偏差（SD $L_{\text{sym}}$）を約20%削減し、$N = 1,280$ 年まで理論値1.0x付近に安定した適合を示した。一方、降水量（mm）の絶対誤差を測るPinball Lossでは0.11 mm差でModel 4が優位となり、超過確率の校正精度と絶対誤差の間にトレードオフが確認された。
