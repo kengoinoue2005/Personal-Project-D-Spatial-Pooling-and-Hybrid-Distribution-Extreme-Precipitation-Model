@@ -28,9 +28,12 @@ A data-driven extreme precipitation modeling and validation framework built on l
 
 - Strict Seed Separation: Random splits (validation: 10 yr, test: 10 yr, training: remaining years per station) were completely separated into 10 optimization/calibration seeds (`OPT_SEEDS`) and 20 unseen final test seeds (`TEST_SEEDS`).
 - Weighted Symmetric Log-Ratio Loss: Parameters were optimized by minimizing the average validation loss across `OPT_SEEDS`:
-  $$L = \frac{1}{8} \sum_{n \in \{10, 20, 40, 80, 160, 320, 640, 1280\}} n \left\{ \ln \left( \frac{\hat{p}_n + \varepsilon}{1/n + \varepsilon} \right) \right\}^2$$
-  where $\hat{p}_n$ is the empirical exceedance rate and $\varepsilon = 10^{-4}$ prevents divergence when $\hat{p}_n = 0$.
-- Optimal Parameters (18 ML-tuned + 2 non-ML steps):
+
+$$
+L = \frac{1}{8} \sum_{n \in \{10, 20, 40, 80, 160, 320, 640, 1280\}} n \left[ \ln \left( \frac{\hat{p}_n + \varepsilon}{1/n + \varepsilon} \right) \right]^2
+$$
+
+where $\hat{p}_n$ is the empirical exceedance rate and $\varepsilon = 10^{-4}$ prevents divergence when $\hat{p}_n = 0$.- Optimal Parameters (18 ML-tuned + 2 non-ML steps):
   - Spatial pooling scales: $L_d = 30.0\text{ km}$, $L_z = 100.0\text{ m}$
   - Mean smoothing coefficient: $\kappa = 0.0$
   - Regional vs. national blending factor: $\alpha = 0.00$ (100% unified national distribution)
@@ -89,14 +92,17 @@ Head-to-head statistical tests (Model 1 vs. Model 4, $n = 20$):
 
 - シードの完全分離: 各観測所の年次データを「検証10年・テスト10年・教師データ残り」に分割する乱数シードを、最適化・校正用の `OPT_SEEDS`（10通り）と最終評価用の `TEST_SEEDS`（20通り）に完全分離し、データリークを排除。
 - 重み付き平均対称対数比損失: `OPT_SEEDS`（10通り）の平均検証損失を最小化するパラメータを探索。
-  $$L = \frac{1}{8} \sum_{n \in \{10, 20, 40, 80, 160, 320, 640, 1280\}} n \left\{ \ln \left( \frac{\hat{p}_n + \varepsilon}{1/n + \varepsilon} \right) \right\}^2$$
-  $\hat{p}_n$ は実測超過率、$\varepsilon = 10^{-4}$ は $\hat{p}_n = 0$ 時の発散防止用微小値。
-- 確定パラメータ（機械学習18個＋最尤推定・事後近似）:
+
+$$
+L = \frac{1}{8} \sum_{n \in \{10, 20, 40, 80, 160, 320, 640, 1280\}} n \left[ \ln \left( \frac{\hat{p}_n + \varepsilon}{1/n + \varepsilon} \right) \right]^2
+$$
+
+$\hat{p}_n$ は実測超過率、$\varepsilon = 10^{-4}$ は $\hat{p}_n = 0$ 時の発散防止用微小値。- 確定パラメータ（機械学習18個＋最尤推定・事後近似）:
   - 空間重みスケール: $L_d = 30.0\text{ km}$, $L_z = 100.0\text{ m}$
   - 平均値の空間平滑化係数: $\kappa = 0.0$
   - 地域独自・全国のブレンド比: $\alpha = 0.00$（全国共通分布100%）
   - 全国共通混合分布: $w_{\text{LN}} = 0.50$, $w_{\text{GEV}} = 0.50$, $\xi = 0.08$
-- 事後キャリブレーション（テストデータ不使用）: `OPT_SEEDS` 検証データでの10シード平均超過率比 $r(N)$ に対し、$\ln r(N)$ を $\ln N$ の4次曲線（$c_4 = -0.001699$, $c_3 = +0.023667$, $c_2 = -0.088046$, $c_1 = +0.086374$, $c_0 = -0.250599$）で近似し、単調性を保って入力再現期間を $N_{\text{cal}} = N \cdot r_{\text{cal}}(N)$ に補正。
+- 事後キャリブレーション（テストデータ不使用）: `OPT_SEEDS` 検証データでの10シード平均超過率比r(N)に対し、$\ln r(N)$ を $\ln N$ の4次曲線（$c_4 = -0.001699$, $c_3 = +0.023667$, $c_2 = -0.088046$, $c_1 = +0.086374$, $c_0 = -0.250599$）で近似し、単調性を保って入力再現期間を $N_{\text{cal}} = N \cdot r_{\text{cal}}(N)$ に補正。
   - 対象 $N$: `[2, 5, 10, 20, 40, 80, 160, 320, 640, 1280]` 年
   - 補正後 $N_{\text{cal}}$: `[1.6, 3.9, 7.6, 15.1, 30.9, 65.6, 142.8, 313.5, 675.8, 1381.1]` 年
 
