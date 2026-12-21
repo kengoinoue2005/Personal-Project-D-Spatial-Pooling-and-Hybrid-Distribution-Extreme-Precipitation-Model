@@ -10,10 +10,8 @@ A data-driven extreme precipitation modeling and validation framework built on l
 
 - Station Filtering & Spatial Matrix: Extracted $S = 1,058$ stations with at least 30 valid annual records and assigned 6 meteorological region classes. Precomputed pairwise great-circle horizontal distances $D_{sj}$ (km) via the Haversine formula and absolute elevation differences $\Delta Z_{sj} = |z_s - z_j|$ (m) across all station pairs.
 - Two-Stage Climate Trend Removal: To isolate stationary interannual variability prior to extreme value modeling, logarithmic annual maximum daily precipitation $\ln Y_{s,t}$ was detrended across all models (Models 1–4) as a common baseline:
-  - Stage 1 (Wide-Area Climate Change): A cubic smoothing spline $g_{\text{wide}}(s, t)$ was fitted to the annual mean series of the 150 nearest stations to capture broad-scale climate change shifts:
-    $$r_{s,t} = \ln Y_{s,t} - g_{\text{wide}}(s, t)$$
-  - Stage 2 (Local / Urban Heat Island Effect): A linear trend $g_{\text{local}}(s, t) = \hat{\beta}_s (t - t_0)$ with $t_0 = 2000$ was fitted to the annual mean of residual $r_{s,t}$ across the 20 nearest stations to capture localized intensification such as urban guerrilla rainstorms:
-    $$\tilde{Y}_{s,t} = \exp\bigl(r_{s,t} - g_{\text{local}}(s, t) + \overline{\ln Y_s}\bigr)$$
+  - Stage 1 (Wide-Area Climate Change): A cubic smoothing spline $g_{\text{wide}}(s, t)$ was fitted to the annual mean series of the 150 nearest stations to capture broad-scale climate change shifts
+  - Stage 2 (Local / Urban Heat Island Effect): A linear trend was fitted to the annual mean of residual across the 20 nearest stations to capture localized intensification such as urban guerrilla rainstorms
 
 ### 2. Spatial Gaussian Pooling & Hybrid Distribution
 
@@ -73,10 +71,8 @@ Head-to-head statistical tests (Model 1 vs. Model 4, $n = 20$):
 
 - 観測所抽出と空間行列: 有効データ30年以上の $S = 1,058$ 地点を抽出し、気象特性に基づく6地域区分を付与。全地点ペア間のHaversine距離 $D_{sj}$ (km) と標高差 $\Delta Z_{sj} = |z_s - z_j|$ (m) を事前計算。
 - 2段階の気候変動トレンド除去: 極値モデリングに先立ち、全モデル（Model 1〜4）共通の前処理として対数年最大日降水量 $\ln Y_{s,t}$ から定常成分を分離。
-  - 第1段階（広域気候変動）: 周囲150地点の年平均系列に平滑化3次スプライン $g_{\text{wide}}(s, t)$ を当てはめて長期変動を除去。
-    $$r_{s,t} = \ln Y_{s,t} - g_{\text{wide}}(s, t)$$
-  - 第2段階（狭域・ヒートアイランド効果）: 残差 $r_{s,t}$ の周囲20地点年平均系列に対し、基準年 $t_0 = 2000$ の1次線形回帰 $g_{\text{local}}(s, t) = \hat{\beta}_s (t - t_0)$ で局所トレンドを除去し、元スケールへ復元。
-    $$\tilde{Y}_{s,t} = \exp\bigl(r_{s,t} - g_{\text{local}}(s, t) + \overline{\ln Y_s}\bigr)$$
+  - 第1段階（広域気候変動）: 周囲150地点の年平均系列に平滑化3次スプラインを当てはめて長期変動を除去。
+  - 第2段階（狭域・ヒートアイランド効果）: 残差の周囲20地点年平均系列に対し、1次線形回帰で局所トレンドを除去し、元スケールへ復元。
 
 ### 2. 空間ガウスプーリングと混合分布
 
