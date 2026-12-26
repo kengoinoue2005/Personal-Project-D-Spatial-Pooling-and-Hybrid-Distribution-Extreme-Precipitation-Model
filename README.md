@@ -2,6 +2,7 @@
 An end-to-end hydrological and statistical modeling framework built on long-term Japanese meteorological and river discharge records. This repository integrates two complementary projects covering both sides of the rainfall–runoff pipeline: 
 - (1) nationwide extreme precipitation frequency analysis across 1,058 stations (1875–2026) for 10- to 1,280-year return periods
 - (2) semi-distributed tank and nonlinear river routing modeling for hourly flood runoff forecasting in the Abe River basin (1996–2026). Together, they address rare flood risk quantification from extreme rainfall estimation down to watershed discharge simulation.
+
 日本の長期気象・河川流量データに基づく、極端降水量の確率評価から河川流出・洪水予測までを一貫して扱う水文・統計モデリングフレームワーク。本リポジトリでは、
 - (1) 全国1,058観測地点（1875〜2026年）の年最大日降水量を用いた10〜1,280年確率降水量予測モデル
 - (2) 安倍川流域・奈良間観測所（1996〜2026年）の時間雨量・流量データを用いた準分布型タンク＆河道流下モデルの2つの成果物を統合し、極端気象から洪水流出に至る一連の現象をデータ駆動的かつ物理的な解釈性を保ちながら検証しています。
