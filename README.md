@@ -1,8 +1,12 @@
-# Spatial-Pooling-and-Hybrid-Distribution-Extreme-Precipitation-Model
-A statistical modeling pipeline using 150+ years of rainfall data across 1,058 Japanese stations (1875–2026) to predict rare extreme precipitation (10–1,280 yr), combining 2-stage climate detrending, spatial Gaussian pooling, a Lognormal/GEV mixture optimized via weighted symmetric log-ratio loss, and quartic post-calibration to cut 1,280-yr bias from 5–6x down to near 1.0x and outperform standard Regional Frequency Analysis (RFA) in exceedance-rate calibration.  
-全国1,058観測地点（1875〜2026年）の年最大日降水量データを用いた確率降水量予測モデル（最大1,280年確率）。2段階の気候変動トレンド除去、ガウスカーネルによる空間重み付きプーリング、重み付き対称対数比損失で最適化した対数正規・GEV混合分布、および4次曲線による事後キャリブレーションを組み合わせ、1,280年確率での過小評価（単一地点比で5〜6倍超過）を理論値1.0付近まで改善し、実務標準の地域頻度解析（RFA）に対して超過率誤差（Mean $L_{\text{sym}}$）を約35%削減。
+# ML model for estimationg extreme percipitation & flow rate
+An end-to-end hydrological and statistical modeling framework built on long-term Japanese meteorological and river discharge records. This repository integrates two complementary projects covering both sides of the rainfall–runoff pipeline: 
+(1) nationwide extreme precipitation frequency analysis across 1,058 stations (1875–2026) for 10- to 1,280-year return periods
+(2) semi-distributed tank and nonlinear river routing modeling for hourly flood runoff forecasting in the Abe River basin (1996–2026). Together, they address rare flood risk quantification from extreme rainfall estimation down to watershed discharge simulation.
+日本の長期気象・河川流量データに基づく、極端降水量の確率評価から河川流出・洪水予測までを一貫して扱う水文・統計モデリングフレームワーク。本リポジトリでは、
+(1) 全国1,058観測地点（1875〜2026年）の年最大日降水量を用いた10〜1,280年確率降水量予測モデル
+(2) 安倍川流域・奈良間観測所（1996〜2026年）の時間雨量・流量データを用いた準分布型タンク＆河道流下モデルの2つの成果物を統合し、極端気象から洪水流出に至る一連の現象をデータ駆動的かつ物理的な解釈性を保ちながら検証しています。
 
-## 【English Version】
+## (1)Extreme Percipitation Estimation From Past Data【English Version】
 
 A data-driven extreme precipitation modeling and validation framework built on longitudinal annual maximum daily precipitation records across 1,058 Japanese meteorological stations (valid records $\ge 30$ years, spanning 1875–2026), aimed at overcoming the severe underestimation of rare, high-impact rainfall events (100- to 1,280-year return periods) inherent in traditional single-station frequency analyses.
 
@@ -66,7 +70,7 @@ Head-to-head statistical tests (Model 1 vs. Model 4, $n = 20$):
 
 ---
 
-## 【日本語版】
+## (1)過去の観測値からの極端豪雨の予測【日本語版】
 
 全国1,058観測地点（有効観測年数 $\ge 30$ 年、1875〜2026年）の年最大日降水量データを用い、従来の単一地点頻度解析における超低頻度豪雨（100〜1,280年確率）の深刻な過小評価を克服する統計モデリング・検証フレームワークです。
 
@@ -127,3 +131,51 @@ Model 1 vs Model 4 の直接対決・統計的有意差検定（$n = 20$）:
 | Pinball Loss | 0勝 – 20敗 | $1.91 \times 10^{-6}$ | $1.91 \times 10^{-6}$ |
 
 - 主な知見: 提案手法（Model 1）は従来RFA（Model 4）に対して超過率誤差（Mean $L_{\text{sym}}$）を約35%、シード間標準偏差（SD $L_{\text{sym}}$）を約20%削減し,N = 1,280年まで理論値1.0x付近に安定した適合を示した。一方、降水量（mm）の絶対誤差を測るPinball Lossでは0.11 mm差でModel 4が優位となり、超過確率の校正精度と絶対誤差の間にトレードオフが確認された。
+
+## (2)Flow Rate Estimation From Percipitation【English Version】
+
+A semi-distributed rainfall–runoff modeling and validation pipeline constructed on 27+ years of hourly rainfall and discharge observations at the Narama station (Abe River basin, Shizuoka Prefecture; catchment area $A = 112\text{ km}^2$), designed to overcome the structural limitations of traditional single-tank lumped storage-function models while preserving hydrological interpretability.
+
+### 1. Hydrologically Grounded Model Extension
+
+- Spatial Sub-Division & Dynamic Runoff Coefficient: Unlike lumped models that treat a watershed as a single uniform box, the basin was divided into three longitudinal zones ($z \in \{\text{upper}, \text{middle}, \text{lower}\}$) with distinct rainfall inputs (upper and lower gauge observations, plus their simple mean for the middle zone). To reflect rainfall-intensity dependency of infiltration and surface runoff, the effective runoff coefficient was modeled dynamically as $f_z = \min(1.0, M_z P_z^{t_z})$ rather than a fixed constant.
+- 3-Zone × 3-Layer Tank Architecture: Each zone consists of three vertically stacked nonlinear tanks representing fast surface runoff, subsurface interflow, and slow groundwater baseflow. Outflows from each tank follow the power-law storage–discharge relation $S = K q^p$ (implemented implicitly in 10-minute sub-steps via Newton–Raphson with bisection fallback for numerical stability).
+- Nonlinear River Channel Routing: Runoff discharged from the three slope tanks enters a series of nonlinear river sub-tanks ($n_{\text{sub}} = 3$ per zone) governed by $T_z(q) = L_z q^{-r_z}$, allowing flow velocity to increase with discharge magnitude and capturing channel travel-time lags from upstream to downstream.
+- Steady-State Baseflow Initialization: At the beginning of the simulation period, the deepest (groundwater) tank and river sub-tanks are initialized to steady-state values derived from the initial observed baseflow $q_0$, while the surface and subsurface tanks start empty ($S_{0} = S_{1} = 0$).
+
+### 2. Time-Series Ensembling for Stateful Models
+
+- Preserving Internal Storage Continuity: Because the model contains 42 free parameters and 9 slope tanks (plus river sub-tanks) that carry persistent water storage states across time steps, naive random splitting or independent k-fold cross-validation breaks physical mass balance.
+- Two-Phase Optimization & 10-Block Sequential Ensembling:
+  - Phase 1 (Global Warm-Up): Trained on the full training dataset (excluding the most recent 3 years held out as test data) for 50 iterations to obtain a physically viable baseline parameter set and internal storage trajectory.
+  - Phase 2 (10-Block Time-Series Ensembling): Partitioned the training period into 10 sequential blocks (with boundaries adjusted to avoid cutting through active storm events). Using the Phase 1 storage states at block boundaries (and steady-state baseflow only at the start of the first block), parameters and water states were sequentially refined across the 10 blocks to mitigate overfitting.
+
+### 3. Validation Results & Critical Discussion
+
+- Accuracy Comparison: Evaluated across 161,648 valid training hours (1996–2023) and 8,931 valid test hours (2023–2026), the extended model achieved full-period RMSE of 0.2299 mm/h (Train) and 0.2490 mm/h (Test), with NSE of 0.8931 (Train) and 0.8427 (Test)—outperforming the lumped storage-function baseline (Train RMSE = 0.2453 mm/h) without severe overfitting. Note that extreme flood events exceeding 15 mm/h did not occur during the valid test window (max observed test peak: 8.16 mm/h), meaning high-flow generalization remains to be validated on future severe storms.
+- Physical Consistency & Identifiability: Optimized parameters broadly aligned with hydrological intuition: upper-layer tanks exhibited smaller $K$ (faster drainage) than deeper groundwater tanks, and river routing showed faster wave celerity at higher discharge. However, noticeable parameter divergence across the three zones (e.g., in the middle-zone runoff exponent) suggests susceptibility to local optima and parameter equifinality due to high degrees of freedom (42 parameters).
+- Peak Underestimation & Future Directions: While hydrograph rising/recession shapes improved notably over lumped baselines, severe storm peaks remained underestimated (e.g., −43.13% at the 2012-06-19 record peak of 32.86 mm/h). Priority improvements include: (1) sharing parameters with similar expected physical properties across zones to reduce equifinality and avoid local optima, (2) adopting peak-weighted or log-transformed loss functions (since minimizing full-period RMSE is mathematically equivalent to maximizing NSE), (3) exploring stateful deep learning architectures (e.g., recurrent/neural state-space models), and (4) overcoming the spatial resolution bottleneck caused by interpolating between only two rainfall stations located over 10 km apart.
+
+## (2)降水量からの流出量の予測【日本語版】
+
+静岡県・安倍川水系の奈良間観測所（流域面積 $A = 112\text{ km}^2$）における27年以上の時間雨量・流量観測データを用いて構築した、準分布型タンク＆非線形河道流下モデル。従来の集中型（単一タンク）貯留関数法が抱える構造的制約を解消しつつ、水文学的な解釈性と数値計算の安定性を両立させることを目的としています。
+
+### 1. 水文学の理解に即したモデル拡張
+
+- 流域の空間3分割と動的流出係数: 流域全体を単一の箱として扱う集中型モデルとは異なり、上流・中流・下流の3区間に分割し、上流・下流の雨量観測値（中流は両者の単純平均）を入力として与えました。さらに降雨強度による浸透・流出特性の変化を表現するため、流出係数を定数ではなく $f_z = \min(1.0, M_z P_z^{t_z})$ と動的に定式化しました。
+- 3地域×3層タンク構造: 各区間に表面流出・浸透表層流出・地下水貯留を表す3層の直列タンクを配置し、各流出口に非線形則 $S = K q^p$ を適用しました。計算の時間刻みは10分間隔とし、ニュートン法と二分法のハイブリッド陰解法により安定的に求解しています。
+- 非線形河道直列サブタンク: 各タンクから河川へ流出した水は、区間ごとに直列接続された河道サブタンク（$n_{\text{sub}} = 3$）を通過して下流へ流下します。流下特性に $T_z(q) = L_z q^{-r_z}$ を与えることで、水量が多いほど流下速度が増す物理的挙動と流達時間差を再現しました。
+- 期間初めの定常初期値設定: 計算開始時点の貯留量については、初期観測流量 $q_0$ がすべて最下層（地下水）タンクからの基底流出で賄われ、表層・浸透層は空（$S_0 = S_1 = 0$）であると仮定した定常値で初期化しています。
+
+### 2. 「保存量」を持つモデルの時系列アンサンブル学習
+
+- 内部状態の連続性確保: 本モデルは42個の自由パラメータに加え、合計9層の斜面タンクおよび河道サブタンクが前時刻の水の貯留量（状態量）を保持し続ける構造のため、単純なランダム分割や独立した交差検証では水収支の連続性が失われます。
+- 2段階最適化と10分割シーケンシャル・アンサンブル:
+  - 第1段階（全体ウォームアップ）: 直近3年間をテストデータとして分離した教師データ全体で50イタレーションの学習を行い、安定した初期パラメータと各時点のタンク貯留量軌跡を算出しました。
+  - 第2段階（10分割アンサンブル学習）: 教師期間を降雨中と境界が重ならないように10分割し、各ブロック境界の貯留量には第1段階の結果を引き継ぎつつ（先頭ブロックのみ平常時の定常値で補完）、10ブロックにわたってパラメータと貯留量を逐次更新することで過学習を抑制しました。
+
+### 3. 検証結果と考察
+
+- 予測精度と汎化性能: 有効データである教師期間161,648時間（1996〜2023年）およびテスト期間8,931時間（2023〜2026年）において、全期間RMSEは教師 0.2299 mm/h・テスト 0.2490 mm/h、NSEは教師 0.8931・テスト 0.8427 を達成し、従来の集中型貯留関数法（教師RMSE = 0.2453 mm/h）を上回るとともに深刻な過学習は見られませんでした。なお、テスト期間中の有効データには15 mm/hを超える大規模出水が含まれないため（最大実測ピーク 8.16 mm/h）、極端豪雨に対する汎化性能の検証は今後の課題です。
+- パラメータの物理的整合性と等価性: 上層タンクほど $K$ が小さく迅速に流出し、下層ほど貯留量が大きく緩やかに流出する傾向や、河道水量に応じて流下が速まる挙動は現実の物理現象と整合しています。一方、中流域の流出係数指数が上流・下流と大きく乖離する箇所もあり、自由度の高さ（42パラメータ）に起因する局所最適解や等価性の影響が示唆されました。
+- ピーク過小評価の原因分析と改善策: 従来の集中型モデルに比べて立ち上がりや減衰を含むハイドログラフ形状の再現性は大きく向上したものの、最大出水（2012年6月19日・32.86 mm/h）のピーク誤差は −43.13% と過小評価が残りました。今後の優先的な改善策として、(1) 物理条件が類似するパラメータの区間間共通化による自由度削減・局所最適解対策、(2) ピーク重視の重み付き損失関数や対数変換誤差の導入（全期間RMSE最小化とNSE最大化は数学的に等価であるため）、(3) 状態量ベクトルを引き継ぐ時系列深層学習モデルの検討、(4) 10 km以上離れた2地点の観測値から補間する現行入力データの空間解像度限界の解消（レーダー・衛星降水量の活用）が挙げられます。
