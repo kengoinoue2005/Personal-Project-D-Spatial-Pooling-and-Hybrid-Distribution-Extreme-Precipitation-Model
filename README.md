@@ -1,10 +1,10 @@
 # ML model for estimationg extreme percipitation & flow rate
 An end-to-end hydrological and statistical modeling framework built on long-term Japanese meteorological and river discharge records. This repository integrates two complementary projects covering both sides of the rainfall–runoff pipeline: 
-(1) nationwide extreme precipitation frequency analysis across 1,058 stations (1875–2026) for 10- to 1,280-year return periods
-(2) semi-distributed tank and nonlinear river routing modeling for hourly flood runoff forecasting in the Abe River basin (1996–2026). Together, they address rare flood risk quantification from extreme rainfall estimation down to watershed discharge simulation.
+- (1) nationwide extreme precipitation frequency analysis across 1,058 stations (1875–2026) for 10- to 1,280-year return periods
+- (2) semi-distributed tank and nonlinear river routing modeling for hourly flood runoff forecasting in the Abe River basin (1996–2026). Together, they address rare flood risk quantification from extreme rainfall estimation down to watershed discharge simulation.
 日本の長期気象・河川流量データに基づく、極端降水量の確率評価から河川流出・洪水予測までを一貫して扱う水文・統計モデリングフレームワーク。本リポジトリでは、
-(1) 全国1,058観測地点（1875〜2026年）の年最大日降水量を用いた10〜1,280年確率降水量予測モデル
-(2) 安倍川流域・奈良間観測所（1996〜2026年）の時間雨量・流量データを用いた準分布型タンク＆河道流下モデルの2つの成果物を統合し、極端気象から洪水流出に至る一連の現象をデータ駆動的かつ物理的な解釈性を保ちながら検証しています。
+- (1) 全国1,058観測地点（1875〜2026年）の年最大日降水量を用いた10〜1,280年確率降水量予測モデル
+- (2) 安倍川流域・奈良間観測所（1996〜2026年）の時間雨量・流量データを用いた準分布型タンク＆河道流下モデルの2つの成果物を統合し、極端気象から洪水流出に至る一連の現象をデータ駆動的かつ物理的な解釈性を保ちながら検証しています。
 
 ## (1)Extreme Percipitation Estimation From Past Data【English Version】
 
@@ -164,8 +164,8 @@ A semi-distributed rainfall–runoff modeling and validation pipeline constructe
 
 - 流域の空間3分割と動的流出係数: 流域全体を単一の箱として扱う集中型モデルとは異なり、上流・中流・下流の3区間に分割し、上流・下流の雨量観測値（中流は両者の単純平均）を入力として与えました。さらに降雨強度による浸透・流出特性の変化を表現するため、流出係数を定数ではなく $f_z = \min(1.0, M_z P_z^{t_z})$ と動的に定式化しました。
 - 3地域×3層タンク構造: 各区間に表面流出・浸透表層流出・地下水貯留を表す3層の直列タンクを配置し、各流出口に非線形則 $S = K q^p$ を適用しました。計算の時間刻みは10分間隔とし、ニュートン法と二分法のハイブリッド陰解法により安定的に求解しています。
-- 非線形河道直列サブタンク: 各タンクから河川へ流出した水は、区間ごとに直列接続された河道サブタンク（$n_{\text{sub}} = 3$）を通過して下流へ流下します。流下特性に $T_z(q) = L_z q^{-r_z}$ を与えることで、水量が多いほど流下速度が増す物理的挙動と流達時間差を再現しました。
-- 期間初めの定常初期値設定: 計算開始時点の貯留量については、初期観測流量 $q_0$ がすべて最下層（地下水）タンクからの基底流出で賄われ、表層・浸透層は空（$S_0 = S_1 = 0$）であると仮定した定常値で初期化しています。
+- 非線形河道直列サブタンク: 各タンクから河川へ流出した水は、区間ごとに直列接続された河道サブタンク($n_{\text{sub}} = 3$ per zone)を通過して下流へ流下します。流下特性に $T_z(q) = L_z q^{-r_z}$ を与えることで、水量が多いほど流下速度が増す物理的挙動と流達時間差を再現しました。
+- 期間初めの定常初期値設定: 計算開始時点の貯留量については、初期観測流量 $q_0$ がすべて最下層（地下水）タンクからの基底流出で賄われ、表層・浸透層は空 ($S_{0} = S_{1} = 0$)であると仮定した定常値で初期化しています。
 
 ### 2. 「保存量」を持つモデルの時系列アンサンブル学習
 
